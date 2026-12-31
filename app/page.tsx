@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SetupData, LocalGameData } from "@/lib/types";
 import { startGame } from "@/lib/game";
@@ -17,13 +17,16 @@ const DEFAULT_SETUP: SetupData = {
   wordSource: "category",
   category: "all",
   customWords: [],
+  imposterCount: 1,
+  showHint: false,
 };
 
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("setup");
   const [setupData, setSetupData] = useState<SetupData>(DEFAULT_SETUP);
   const [gameData, setGameData] = useState<LocalGameData | null>(null);
-  const { locale, t } = useLanguage();
+  const usedWords = useRef<string[]>([]);
+  const { locale } = useLanguage();
   const router = useRouter();
 
   async function handleCreateRoom(data: SetupData, host?: { name?: string; emoji?: string }) {
@@ -42,6 +45,7 @@ export default function Home() {
         playerId,
         locale,
         category: data.category !== "all" ? data.category : undefined,
+        showHint: data.showHint,
       }),
     });
     if (!res.ok) {
@@ -72,7 +76,9 @@ export default function Home() {
 
   function handleStart(data: SetupData) {
     setSetupData(data);
-    setGameData(startGame(data, locale));
+    const game = startGame(data, locale, usedWords.current);
+    usedWords.current = [...usedWords.current.filter((w) => w !== game.word), game.word];
+    setGameData(game);
     setPhase("reveal");
   }
 
@@ -99,6 +105,9 @@ export default function Home() {
     setPhase("setup");
   }
 
+  // The themed wording only applies when words come from that category
+  const activeCategory = setupData.wordSource === "category" ? setupData.category : undefined;
+
   return (
     <main className="min-h-dvh flex flex-col" style={{ backgroundColor: 'var(--page-bg)', color: 'var(--foreground)' }}>
       {phase === "setup" && (
@@ -107,6 +116,8 @@ export default function Home() {
       {phase === "reveal" && gameData && (
         <RevealPhase
           gameData={gameData}
+          showHint={setupData.showHint}
+          category={activeCategory}
           onNext={handleRevealNext}
           onDone={() => setPhase("vote")}
         />
@@ -116,6 +127,7 @@ export default function Home() {
           players={setupData.players}
           currentVoter={gameData.revealOrder[gameData.currentVoterIndex] ?? null}
           votes={gameData.votes}
+          category={activeCategory}
           onVote={handleVote}
           onReveal={() => setPhase("result")}
         />
@@ -124,6 +136,7 @@ export default function Home() {
         <ResultPhase
           players={setupData.players}
           gameData={gameData}
+          category={activeCategory}
           onPlayAgain={handleReset}
         />
       )}

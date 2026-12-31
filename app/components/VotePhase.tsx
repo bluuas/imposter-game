@@ -2,19 +2,22 @@
 
 import { useState } from "react";
 import { Player } from "@/lib/types";
+import { getThemedTexts } from "@/lib/i18n";
 import { useLanguage } from "./LanguageProvider";
 
 type Props = {
   players: Player[];
   currentVoter: Player | null; // null = all votes cast
   votes: Record<string, string>;
+  category?: string;
   onVote: (targetId: string) => void;
   onReveal: () => void;
 };
 
-export default function VotePhase({ players, currentVoter, votes, onVote, onReveal }: Props) {
+export default function VotePhase({ players, currentVoter, votes, category, onVote, onReveal }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, category);
   const votedCount = Object.keys(votes).length;
 
   // All votes cast — show reveal button

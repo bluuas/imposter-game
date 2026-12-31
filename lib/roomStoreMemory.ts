@@ -36,6 +36,24 @@ export function clearWordSecrets(roomId: string): void {
   secretStore.delete(roomId);
 }
 
+// Words already played per room, so rounds don't repeat them
+const usedWordStore = new Map<string, string[]>();
+
+export function getUsedWords(roomId: string): string[] {
+  return usedWordStore.get(roomId) ?? [];
+}
+
+export function addUsedWord(roomId: string, word: string): void {
+  // Re-adding moves the word to the end (= most recent)
+  usedWordStore.set(roomId, [...getUsedWords(roomId).filter((w) => w !== word), word]);
+}
+
+function deleteRoom(key: string) {
+  store.delete(key);
+  secretStore.delete(key);
+  usedWordStore.delete(key);
+}
+
 function roomKey(id: string) {
   return id;
 }
@@ -43,7 +61,7 @@ function roomKey(id: string) {
 function cleanup() {
   const now = Date.now();
   for (const [key, entry] of store.entries()) {
-    if (entry.expiresAt <= now) store.delete(key);
+    if (entry.expiresAt <= now) deleteRoom(key);
   }
 }
 
@@ -53,7 +71,7 @@ export async function getRoom(id: string): Promise<Room | null> {
   const entry = store.get(roomKey(id));
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
-    store.delete(roomKey(id));
+    deleteRoom(roomKey(id));
     return null;
   }
   return entry.room;
@@ -73,6 +91,8 @@ export async function createRoom(hostPlayer: RoomPlayer, locale: string): Promis
     phase: "lobby",
     votes: {},
     customWords: [],
+    imposterCount: 1,
+    showHint: false,
     locale,
     createdAt: Date.now(),
   };

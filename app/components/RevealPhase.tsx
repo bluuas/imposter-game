@@ -3,21 +3,24 @@
 import { useState, useRef, useCallback } from "react";
 import { LocalGameData } from "@/lib/types";
 import { getEmojiColor } from "@/lib/themes";
+import { getThemedTexts } from "@/lib/i18n";
 import { useLanguage } from "./LanguageProvider";
 
 const HOLD_DURATION = 1500; // ms
 
 type Props = {
   gameData: LocalGameData;
+  showHint: boolean;
+  category?: string;
   onNext: () => void;
   onDone: () => void;
 };
 
-export default function RevealPhase({ gameData, onNext, onDone }: Props) {
-  const { word, imposterId, revealOrder, currentRevealIndex } = gameData;
+export default function RevealPhase({ gameData, showHint, category, onNext, onDone }: Props) {
+  const { word, hint, imposterIds, revealOrder, currentRevealIndex } = gameData;
   const currentPlayer = revealOrder[currentRevealIndex];
   const isLast = currentRevealIndex === revealOrder.length - 1;
-  const isImposter = currentPlayer.id === imposterId;
+  const isImposter = imposterIds.includes(currentPlayer.id);
 
   const [revealed, setRevealed] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -61,7 +64,8 @@ export default function RevealPhase({ gameData, onNext, onDone }: Props) {
   const circumference = 2 * Math.PI * 44;
   const total = revealOrder.length;
   const emojiColor = getEmojiColor(currentPlayer.emoji);
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, category);
 
   return (
     <div className="flex flex-col flex-1 min-h-dvh items-center justify-between p-6">
@@ -157,6 +161,11 @@ export default function RevealPhase({ gameData, onNext, onDone }: Props) {
                 <p className="text-red-300 text-sm mt-2">
                   {t.imposterHint}
                 </p>
+                {showHint && (
+                  <p className="text-red-200 text-base font-semibold mt-3">
+                    {hint ? `${t.yourHint}: ${hint}` : t.noHint}
+                  </p>
+                )}
               </>
             ) : (
               <>

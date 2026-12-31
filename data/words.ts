@@ -1,9 +1,21 @@
 import type { Locale } from "@/lib/i18n";
+import { OLTEN_WORDS } from "./olten";
 
 export type WordCategory = {
   key: string;
   name: string;
   words: string[];
+  hints?: Record<string, string>; // word -> imposter hint; falls back to the category name
+};
+
+export const OLTEN_KEY = "olten";
+
+// German-only pack, offered in every UI language
+const OLTEN: WordCategory = {
+  key: OLTEN_KEY,
+  name: "🚂 Kampf um Olten",
+  words: Object.keys(OLTEN_WORDS),
+  hints: OLTEN_WORDS,
 };
 
 const EN: WordCategory[] = [
@@ -268,17 +280,26 @@ export const WORD_CATEGORIES_BY_LOCALE: Record<Locale, WordCategory[]> = { en: E
 
 /** Returns the word categories for the given locale. */
 export function getWordCategories(locale: Locale = "en"): WordCategory[] {
-  return WORD_CATEGORIES_BY_LOCALE[locale] ?? EN;
+  return [...(WORD_CATEGORIES_BY_LOCALE[locale] ?? EN), OLTEN];
 }
 
-export function getRandomWord(category?: string, locale: Locale = "en"): string {
-  const cats = getWordCategories(locale);
-  const pool = category
-    ? cats.find((c) => c.key === category)?.words ?? []
-    : cats.flatMap((c) => c.words);
-  return pool[Math.floor(Math.random() * pool.length)];
+/** Picks a random word plus its imposter hint, avoiding `exclude` while unused words remain. */
+export function pickWord(
+  category?: string,
+  locale: Locale = "en",
+  exclude: string[] = [],
+): { word: string; hint: string } {
+  const all = getWordCategories(locale);
+  const chosen = all.filter((c) => c.key === category);
+  // "All categories": the German pack only joins in when playing in German
+  const cats = chosen.length > 0
+    ? chosen
+    : all.filter((c) => c.key !== OLTEN_KEY || locale === "de");
+  const pool = cats.flatMap((c) =>
+    c.words.map((word) => ({ word, hint: c.hints?.[word] ?? c.name }))
+  );
+  const fresh = pool.filter((e) => !exclude.includes(e.word));
+  // Everything used up: start over, but never repeat the most recent word
+  const candidates = fresh.length > 0 ? fresh : pool.filter((e) => e.word !== exclude.at(-1));
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
-
-// Backward-compat alias
-export const WORD_CATEGORIES = EN;
-

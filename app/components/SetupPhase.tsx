@@ -3,7 +3,9 @@
 import { useState, useRef, useEffect } from "react";
 import { Player, SetupData, CustomWordEntry } from "@/lib/types";
 import type { Translations } from "@/lib/i18n";
-import { getWordCategories } from "@/data/words";
+import { getThemedTexts } from "@/lib/i18n";
+import { MAX_LOCAL_PLAYERS } from "@/lib/game";
+import { CategorySelect, ImposterOptions } from "./GameSettings";
 import FunModePicker from "./FunModePicker";
 import LanguagePicker from "./LanguagePicker";
 import { useLanguage } from "./LanguageProvider";
@@ -117,13 +119,15 @@ type Props = {
 };
 
 export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinRoom }: Props) {
-  const { locale, t } = useLanguage();
-  const wordCategories = getWordCategories(locale);
+  const { t: baseT } = useLanguage();
   const [players, setPlayers] = useState<Player[]>(initialData.players);
   const [wordSource, setWordSource] = useState<"category" | "custom">(
     initialData.wordSource
   );
   const [category, setCategory] = useState(initialData.category);
+  const [imposterCount, setImposterCount] = useState(initialData.imposterCount);
+  const [showHint, setShowHint] = useState(initialData.showHint);
+  const t = getThemedTexts(baseT, wordSource === "category" ? category : undefined);
   const [customWords, setCustomWords] = useState<CustomWordEntry[]>(
     initialData.customWords
   );
@@ -188,7 +192,7 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
   return (
     <div className="flex flex-col flex-1 p-4 gap-6 max-w-md mx-auto w-full">
       <div className="flex items-center justify-between pt-6">
-        <h1 className="text-3xl font-bold">{t.appName}</h1>
+        <h1 className={`${t.appName.length > 12 ? "text-2xl" : "text-3xl"} font-bold`}>{t.appName}</h1>
         <div className="flex gap-2">
           <LanguagePicker />
           <FunModePicker />
@@ -201,7 +205,7 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
           <h2 className="text-lg font-semibold">
             {t.playersCount(players.length)}
           </h2>
-          {players.length < 12 && !showAddForm && (
+          {players.length < MAX_LOCAL_PLAYERS && !showAddForm && (
             <button
               onPointerDown={(e) => { e.preventDefault(); setShowAddForm(true); }}
               className="text-[var(--card)] px-4 py-2 rounded-xl text-sm font-medium"
@@ -319,18 +323,7 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
         </div>
 
         {wordSource === "category" && (
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl px-4 py-3 bg-[var(--card)] text-[var(--foreground)]"
-          >
-            <option value="all">{t.allCategories}</option>
-            {wordCategories.map((c) => (
-              <option key={c.key} value={c.key}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <CategorySelect value={category} onChange={setCategory} />
         )}
 
         {wordSource === "custom" && (
@@ -369,7 +362,7 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
                 value={customWordInput}
                 onChange={(e) => setCustomWordInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addCustomWord()}
-                className="flex-1 rounded-xl px-4 py-3 text-base bg-[var(--card)] text-[var(--foreground)]"
+                className="flex-1 min-w-0 rounded-xl px-4 py-3 text-base bg-[var(--card)] text-[var(--foreground)]"
                 maxLength={30}
               />
               <button
@@ -412,11 +405,23 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
         )}
       </section>
 
+      <section>
+        <h2 className="text-lg font-semibold mb-3">{t.settings}</h2>
+        <ImposterOptions
+          playerCount={players.length}
+          imposterCount={imposterCount}
+          showHint={showHint}
+          onCount={setImposterCount}
+          onHint={setShowHint}
+          t={t}
+        />
+      </section>
+
       {/* Start buttons */}
       <div className="mt-auto pb-8 flex flex-col gap-3">
         <button
           onClick={() =>
-            onStart({ players, wordSource, category, customWords })
+            onStart({ players, wordSource, category, customWords, imposterCount, showHint })
           }
           disabled={!canStart}
           className="w-full disabled:opacity-40 disabled:cursor-not-allowed text-[var(--card)] text-lg font-bold py-5 rounded-2xl"
@@ -468,7 +473,7 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
                       setHostModalOpen(false);
                       // Call parent with host info as second arg; parent may accept it
                       // @ts-ignore allow optional host param
-                      onCreateRoom?.({ players: [], wordSource, category, customWords }, { name: hostName || "Host", emoji: hostEmoji });
+                      onCreateRoom?.({ players: [], wordSource, category, customWords, imposterCount, showHint }, { name: hostName || "Host", emoji: hostEmoji });
                     }}
                     className="flex-1 py-3 rounded-xl font-bold text-[var(--card)]"
                     style={{ backgroundColor: 'var(--accent)' }}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, clearWordSecrets } from "@/lib/roomStore";
-import { getRandomWord } from "@/data/words";
+import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, clearWordSecrets, getUsedWords, addUsedWord } from "@/lib/roomStore";
+import { getWordCategories, pickWord } from "@/data/words";
+import { clampImposters, pickImposters } from "@/lib/game";
 import type { Locale } from "@/lib/i18n";
 import type { RoomPlayer } from "@/lib/types";
 
@@ -19,7 +20,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   }
 }
 
-// PATCH /api/rooms/[id] — update room (join, start, ready, vote)
+// PATCH /api/rooms/[id] — update room (join, settings, start, ready, vote, ...)
 export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
@@ -44,33 +45,80 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         return room;
       }
 
+      // ── Remove player (host only, lobby only) ─────────────────────────────
+      case "removePlayer": {
+        const { playerId, targetId } = body as { playerId: string; targetId: string };
+        if (room.hostId !== playerId || targetId === room.hostId) return room;
+        if (room.phase !== "lobby") return room;
+        room.players = room.players.filter((p) => p.id !== targetId);
+        // Their secret words go with them
+        for (const e of room.customWords.filter((w) => w.addedBy === targetId)) {
+          removeWordSecret(room.id, targetId, e.maskEmoji);
+        }
+        room.customWords = room.customWords.filter((w) => w.addedBy !== targetId);
+        return room;
+      }
+
+      // ── Settings (host only, between rounds) ──────────────────────────────
+      case "settings": {
+        const { playerId, category, imposterCount, showHint } = body as {
+          playerId: string;
+          category?: string;
+          imposterCount?: number;
+          showHint?: boolean;
+        };
+        if (room.hostId !== playerId) return room;
+        if (room.phase !== "lobby" && room.phase !== "result") return room;
+        if (category !== undefined) {
+          const known = getWordCategories((room.locale ?? "en") as Locale).some((c) => c.key === category);
+          if (known) room.category = category;
+          else if (category === "all") room.category = undefined;
+        }
+        if (imposterCount !== undefined) {
+          room.imposterCount = clampImposters(imposterCount, room.players.length);
+        }
+        if (typeof showHint === "boolean") room.showHint = showHint;
+        return room;
+      }
+
+      // ── Back to lobby (host only; also rescues a round when someone drops out)
+      case "toLobby": {
+        const { playerId } = body as { playerId: string };
+        if (room.hostId !== playerId) return room;
+        room.phase = "lobby";
+        room.word = undefined;
+        room.hint = undefined;
+        room.imposterIds = undefined;
+        room.votes = {};
+        room.players = room.players.map((p) => ({ ...p, ready: false }));
+        return room;
+      }
+
       // ── Start ──────────────────────────────────────────────────────────────
       case "start": {
         const { playerId } = body as { playerId: string };
         if (room.hostId !== playerId) return room;
         if (room.players.length < 3) return room;
+        if (room.phase !== "lobby" && room.phase !== "result") return room;
 
         const locale = (room.locale ?? "en") as Locale;
         const secrets = getWordSecrets(room.id);
 
         let word: string;
+        let hint: string | undefined;
         let wordAddedBy: string | undefined;
         if (secrets.length > 0) {
           const entry = secrets[Math.floor(Math.random() * secrets.length)];
           word = entry.word;
           wordAddedBy = entry.addedBy;
         } else {
-          word = getRandomWord(room.category, locale);
+          ({ word, hint } = pickWord(room.category, locale, getUsedWords(room.id)));
         }
 
+        addUsedWord(room.id, word);
         room.word = word;
-
-        // Exclude the word's author from being imposter
-        const imposterPool = wordAddedBy
-          ? room.players.filter((p) => p.id !== wordAddedBy)
-          : room.players;
-        const candidates = imposterPool.length > 0 ? imposterPool : room.players;
-        room.imposterId = candidates[Math.floor(Math.random() * candidates.length)].id;
+        room.hint = hint;
+        room.imposterIds = pickImposters(room.players, room.imposterCount, wordAddedBy);
 
         // Reset per-round transient state
         room.phase = "reveal";
@@ -116,6 +164,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       // ── Ready (done reading reveal card) ──────────────────────────────────
       case "ready": {
         const { playerId } = body as { playerId: string };
+        if (room.phase !== "reveal") return room;
         room.players = room.players.map((p) =>
           p.id === playerId ? { ...p, ready: true } : p
         );
@@ -129,6 +178,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       // ── Vote ───────────────────────────────────────────────────────────────
       case "vote": {
         const { voterId, targetId } = body as { voterId: string; targetId: string };
+        const inRoom = (pid: string) => room.players.some((p) => p.id === pid);
+        if (room.phase !== "vote" || !inRoom(voterId) || !inRoom(targetId)) return room;
         room.votes[voterId] = targetId;
         // Advance to result when everyone has voted
         if (Object.keys(room.votes).length >= room.players.length) {
