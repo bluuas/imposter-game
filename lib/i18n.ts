@@ -15,6 +15,7 @@ export type Translations = {
   playersCount: (n: number) => string;
   addPlayer: string;
   playerNamePlaceholder: string;
+  pasteNamesHint: string;
   chooseEmoji: string;
   cancel: string;
   add: string;
@@ -102,6 +103,7 @@ const en: Translations = {
   playersCount: (n) => `Players (${n})`,
   addPlayer: "+ Add",
   playerNamePlaceholder: "Player name",
+  pasteNamesHint: "Several at once: paste a list, separated by commas or line breaks",
   chooseEmoji: "Choose an emoji",
   cancel: "Cancel",
   add: "Add",
@@ -184,6 +186,7 @@ const de: Translations = {
   playersCount: (n) => `Spieler (${n})`,
   addPlayer: "+ Hinzufügen",
   playerNamePlaceholder: "Spielername",
+  pasteNamesHint: "Mehrere auf einmal: Liste einfügen, mit Komma oder Zeilenumbruch getrennt",
   chooseEmoji: "Emoji wählen",
   cancel: "Abbrechen",
   add: "Hinzufügen",
@@ -266,6 +269,7 @@ const it: Translations = {
   playersCount: (n) => `Giocatori (${n})`,
   addPlayer: "+ Aggiungi",
   playerNamePlaceholder: "Nome giocatore",
+  pasteNamesHint: "Più nomi insieme: incolla un elenco separato da virgole o a capo",
   chooseEmoji: "Scegli un'emoji",
   cancel: "Annulla",
   add: "Aggiungi",
@@ -348,6 +352,7 @@ const fr: Translations = {
   playersCount: (n) => `Joueurs (${n})`,
   addPlayer: "+ Ajouter",
   playerNamePlaceholder: "Nom du joueur",
+  pasteNamesHint: "Plusieurs à la fois : colle une liste séparée par des virgules ou des retours à la ligne",
   chooseEmoji: "Choisir un emoji",
   cancel: "Annuler",
   add: "Ajouter",
@@ -430,6 +435,7 @@ const es: Translations = {
   playersCount: (n) => `Jugadores (${n})`,
   addPlayer: "+ Añadir",
   playerNamePlaceholder: "Nombre del jugador",
+  pasteNamesHint: "Varios a la vez: pega una lista separada por comas o saltos de línea",
   chooseEmoji: "Elige un emoji",
   cancel: "Cancelar",
   add: "Añadir",
@@ -512,6 +518,7 @@ const sv: Translations = {
   playersCount: (n) => `Spelare (${n})`,
   addPlayer: "+ Lägg till",
   playerNamePlaceholder: "Spelarnamn",
+  pasteNamesHint: "Flera på en gång: klistra in en lista med komma eller radbrytning emellan",
   chooseEmoji: "Välj en emoji",
   cancel: "Avbryt",
   add: "Lägg till",
