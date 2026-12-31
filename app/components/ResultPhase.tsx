@@ -1,28 +1,25 @@
 "use client";
 
 import { Player, LocalGameData } from "@/lib/types";
+import { evaluateVotes } from "@/lib/game";
+import { getThemedTexts } from "@/lib/i18n";
 import { useLanguage } from "./LanguageProvider";
 
 type Props = {
   players: Player[];
   gameData: LocalGameData;
+  category?: string;
   onPlayAgain: () => void;
 };
 
-export default function ResultPhase({ players, gameData, onPlayAgain }: Props) {
-  const { word, imposterId, votes } = gameData;
-  const imposter = players.find((p) => p.id === imposterId)!;
+export default function ResultPhase({ players, gameData, category, onPlayAgain }: Props) {
+  const { word, imposterIds, votes } = gameData;
+  const imposters = players.filter((p) => imposterIds.includes(p.id));
 
-  // Tally votes: voterId -> targetId, count per target
-  const tally: Record<string, number> = {};
-  for (const targetId of Object.values(votes)) {
-    tally[targetId] = (tally[targetId] ?? 0) + 1;
-  }
-
-  const mostVotedId = Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-  const imposterCaught = mostVotedId === imposterId;
+  const { tally, tie, caught: imposterCaught } = evaluateVotes(votes, imposterIds);
   const maxVotes = Math.max(1, ...Object.values(tally));
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, category);
 
   const sortedPlayers = [...players].sort(
     (a, b) => (tally[b.id] ?? 0) - (tally[a.id] ?? 0)
@@ -45,7 +42,7 @@ export default function ResultPhase({ players, gameData, onPlayAgain }: Props) {
           {imposterCaught ? t.imposterCaught : t.imposterWins}
         </p>
         <p className="text-slate-300 mt-1 text-sm">
-          {imposterCaught ? t.groupWorkedItOut : t.blendedIn}
+          {imposterCaught ? t.groupWorkedItOut : tie ? t.voteTie : t.blendedIn}
         </p>
       </div>
 
@@ -56,13 +53,17 @@ export default function ResultPhase({ players, gameData, onPlayAgain }: Props) {
       </div>
 
       {/* Imposter identity */}
-      <div className="w-full rounded-2xl p-4 flex items-center gap-4 mb-6 bg-[var(--card)]">
-        <span className="text-4xl">{imposter.emoji}</span>
-        <div>
-          <p className="text-[var(--text-muted)] text-xs">{t.theImposterWas}</p>
-          <p className="text-xl font-bold">{imposter.name}</p>
-        </div>
-        <span className="ml-auto text-red-400 font-bold text-sm">🕵️ IMPOSTER</span>
+      <div className="w-full rounded-2xl p-4 flex flex-col gap-2 mb-6 bg-[var(--card)]">
+        <p className="text-[var(--text-muted)] text-xs">
+          {imposters.length > 1 ? t.theImpostersWere : t.theImposterWas}
+        </p>
+        {imposters.map((p) => (
+          <div key={p.id} className="flex items-center gap-4">
+            <span className="text-4xl">{p.emoji}</span>
+            <p className="text-xl font-bold">{p.name}</p>
+            <span className="ml-auto text-red-400 font-bold text-sm">🕵️ {t.imposter}</span>
+          </div>
+        ))}
       </div>
 
       {/* Vote breakdown */}
@@ -73,7 +74,7 @@ export default function ResultPhase({ players, gameData, onPlayAgain }: Props) {
             <span className="text-xl">{p.emoji}</span>
             <span className="flex-1 text-sm">
               {p.name}
-              {p.id === imposterId && (
+              {imposterIds.includes(p.id) && (
                 <span className="text-red-400 ml-1">🕵️</span>
               )}
             </span>

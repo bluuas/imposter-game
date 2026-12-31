@@ -15,12 +15,15 @@ export type SetupData = {
   wordSource: "category" | "custom";
   category: string;
   customWords: CustomWordEntry[];
+  imposterCount: number;
+  showHint: boolean; // give the imposters a hint
 };
 
 // Phase 1: single-device local game state
 export type LocalGameData = {
   word: string;
-  imposterId: string;
+  hint?: string; // unset for custom words
+  imposterIds: string[];
   revealOrder: Player[];
   currentRevealIndex: number;
   votes: Record<string, string>; // voterId -> targetId
@@ -45,8 +48,11 @@ export type Room = {
   phase: GamePhase;
   // Set when host starts the game
   word?: string;
-  imposterId?: string;
-  category?: string;
+  hint?: string; // unset for custom words
+  imposterIds?: string[];
+  category?: string; // unset = all categories
+  imposterCount: number; // as chosen by the host; clamped to the player count on start
+  showHint: boolean;
   locale?: string;
   // votes: voterId -> targetId
   votes: Record<string, string>;

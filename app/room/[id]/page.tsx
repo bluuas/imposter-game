@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Room, RoomPlayer } from "@/lib/types";
 import { getEmojiColor } from "@/lib/themes";
+import { evaluateVotes } from "@/lib/game";
+import { getThemedTexts } from "@/lib/i18n";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import { CategorySelect, ImposterOptions } from "@/app/components/GameSettings";
 
 const EMOJIS = [
   "😀", "😎", "🤩", "🥳", "😈", "👻", "🤠", "🤓",
@@ -74,7 +77,10 @@ async function patchRoom(roomId: string, body: object) {
 
 // ── Sub-components ─────────────────────────────────────────────────────────
 
-function PlayerChip({ player }: { player: RoomPlayer }) {
+type RoomSettings = { category?: string; imposterCount?: number; showHint?: boolean };
+
+function PlayerChip({ player, onRemove }: { player: RoomPlayer; onRemove?: () => void }) {
+  const { t } = useLanguage();
   const colors = getEmojiColor(player.emoji);
   return (
     <div
@@ -84,20 +90,28 @@ function PlayerChip({ player }: { player: RoomPlayer }) {
       <span>{player.emoji}</span>
       <span>{player.name}</span>
       {player.isHost && <span className="opacity-60 text-xs">👑</span>}
+      {onRemove && (
+        <button onClick={onRemove} className="-my-2 -mr-3 px-3 py-2 opacity-70" aria-label={t.removePlayer(player.name)}>
+          ✕
+        </button>
+      )}
     </div>
   );
 }
 
 // ── Lobby ──────────────────────────────────────────────────────────────────
 
-function LobbyPhase({ room, playerId, onStart, onAddWord, onRemoveWord }: {
+function LobbyPhase({ room, playerId, onStart, onAddWord, onRemoveWord, onSettings, onRemovePlayer }: {
   room: Room;
   playerId: string;
   onStart: () => void;
   onAddWord: (word: string, maskEmoji: string) => Promise<void>;
   onRemoveWord: (maskEmoji: string) => Promise<void>;
+  onSettings: (settings: RoomSettings) => void;
+  onRemovePlayer: (targetId: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, room.category);
   const isHost = room.hostId === playerId;
   const canStart = room.players.length >= 3;
   const [wordInput, setWordInput] = useState("");
@@ -140,9 +154,32 @@ function LobbyPhase({ room, playerId, onStart, onAddWord, onRemoveWord }: {
           {t.playersCount(room.players.length)}
         </h2>
         <div className="flex flex-wrap gap-2">
-          {room.players.map((p) => <PlayerChip key={p.id} player={p} />)}
+          {room.players.map((p) => (
+            <PlayerChip
+              key={p.id}
+              player={p}
+              onRemove={isHost && p.id !== playerId ? () => onRemovePlayer(p.id) : undefined}
+            />
+          ))}
         </div>
       </div>
+
+      {isHost && (
+        <div className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1">
+            {t.settings}
+          </h2>
+          <CategorySelect value={room.category ?? "all"} onChange={(category) => onSettings({ category })} />
+          <ImposterOptions
+            playerCount={room.players.length}
+            imposterCount={room.imposterCount}
+            showHint={room.showHint}
+            onCount={(imposterCount) => onSettings({ imposterCount })}
+            onHint={(showHint) => onSettings({ showHint })}
+            t={t}
+          />
+        </div>
+      )}
 
       {/* ── Secret words ──────────────────────────────────────────────────── */}
       <div>
@@ -158,7 +195,7 @@ function LobbyPhase({ room, playerId, onStart, onAddWord, onRemoveWord }: {
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
             placeholder={t.addSecretWord}
             maxLength={30}
-            className="flex-1 rounded-xl px-4 py-3 text-base bg-[var(--card)] text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            className="flex-1 min-w-0 rounded-xl px-4 py-3 text-base bg-[var(--card)] text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
           />
           <button
             onClick={handleAdd}
@@ -237,9 +274,10 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
   playerId: string;
   onReady: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, room.category);
   const me = room.players.find((p) => p.id === playerId);
-  const isImposter = room.imposterId === playerId;
+  const isImposter = room.imposterIds?.includes(playerId) ?? false;
   const alreadyReady = me?.ready ?? false;
 
   const [revealed, setRevealed] = useState(false);
@@ -311,6 +349,11 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
               {t.imposterHint}
             </p>
           )}
+          {isImposter && room.showHint && (
+            <p className="text-base font-semibold mt-3" style={{ color: "#fecaca" }}>
+              {room.hint ? `${t.yourHint}: ${room.hint}` : t.noHint}
+            </p>
+          )}
         </div>
       )}
 
@@ -339,7 +382,8 @@ function VotePhaseMulti({ room, playerId, onVote }: {
   playerId: string;
   onVote: (targetId: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, room.category);
   const myVote = room.votes[playerId]; // currently selected targetId, undefined if not voted yet
   const voteCount = Object.keys(room.votes).length;
 
@@ -382,17 +426,17 @@ function VotePhaseMulti({ room, playerId, onVote }: {
 
 // ── Result (multi-device) ──────────────────────────────────────────────────
 
-function ResultPhaseMulti({ room, playerId, onStart }: { room: Room; playerId?: string; onStart?: () => void }) {
-  const { t } = useLanguage();
-  const imposter = room.players.find((p) => p.id === room.imposterId);
-
-  // Tally votes
-  const tally: Record<string, number> = {};
-  for (const targetId of Object.values(room.votes)) {
-    tally[targetId] = (tally[targetId] ?? 0) + 1;
-  }
-  const topVoted = Object.entries(tally).sort((a, b) => b[1] - a[1])[0];
-  const caught = topVoted?.[0] === room.imposterId;
+function ResultPhaseMulti({ room, playerId, onStart, onLobby }: {
+  room: Room;
+  playerId?: string;
+  onStart?: () => void;
+  onLobby?: () => void;
+}) {
+  const { t: baseT } = useLanguage();
+  const t = getThemedTexts(baseT, room.category);
+  const imposterIds = room.imposterIds ?? [];
+  const imposters = room.players.filter((p) => imposterIds.includes(p.id));
+  const { tally, tie, caught } = evaluateVotes(room.votes, imposterIds);
 
   return (
     <div className="flex flex-col gap-6 items-center text-center">
@@ -400,29 +444,38 @@ function ResultPhaseMulti({ room, playerId, onStart }: { room: Room; playerId?: 
       <h2 className="text-2xl font-black">
         {caught ? t.imposterCaught : t.imposterEscaped}
       </h2>
+      {tie && <p className="text-sm text-[var(--text-muted)] -mt-4">{t.voteTie}</p>}
 
-      {imposter && (
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-4xl">{imposter.emoji}</span>
-          <p className="font-bold">{imposter.name}</p>
-          <p className="text-sm text-[var(--text-muted)]">{t.wasImposter}</p>
-        </div>
-      )}
+      <div className="flex flex-wrap justify-center gap-6">
+        {imposters.map((p) => (
+          <div key={p.id} className="flex flex-col items-center gap-1">
+            <span className="text-4xl">{p.emoji}</span>
+            <p className="font-bold">{p.name}</p>
+            <p className="text-sm text-[var(--text-muted)]">{t.wasImposter}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="w-full rounded-2xl p-4 bg-[var(--card-2)]">
         <p className="text-sm text-[var(--text-muted)] mb-1">{t.theWord}</p>
         <p className="text-3xl font-black text-[var(--accent)]">{room.word}</p>
       </div>
 
-      {/* Host: allow starting a new round */}
+      {/* Host: next round right away, or back to the lobby for late arrivals and settings */}
       {playerId && room.hostId === playerId && (
-        <div className="mt-4">
+        <div className="w-full flex flex-col gap-3">
           <button
             onClick={() => onStart?.()}
             disabled={room.players.length < 3}
             className="w-full py-3 rounded-2xl font-bold text-lg bg-[var(--accent)] text-white disabled:opacity-40"
           >
             {room.players.length >= 3 ? t.startGame : t.needMorePlayers}
+          </button>
+          <button
+            onClick={() => onLobby?.()}
+            className="w-full py-3 rounded-2xl font-semibold bg-[var(--card)] text-[var(--foreground)] border border-[var(--card-2)]"
+          >
+            {t.backToLobby}
           </button>
         </div>
       )}
@@ -436,7 +489,7 @@ function ResultPhaseMulti({ room, playerId, onStart }: { room: Room; playerId?: 
               <span>{p.emoji}</span>
               <span className="flex-1 text-sm">{p.name}</span>
               <span className="text-sm font-bold">{votes}</span>
-              {p.id === room.imposterId && <span className="text-xs opacity-60">😈</span>}
+              {imposterIds.includes(p.id) && <span className="text-xs opacity-60">😈</span>}
             </div>
           );
         })}
@@ -447,8 +500,9 @@ function ResultPhaseMulti({ room, playerId, onStart }: { room: Room; playerId?: 
 
 // ── Join form ──────────────────────────────────────────────────────────────
 
-function JoinForm({ roomId, playerId, onJoined }: {
+function JoinForm({ roomId, playerId, roundRunning, onJoined }: {
   roomId: string;
+  roundRunning: boolean;
   playerId: string;
   onJoined: (room: Room) => void;
 }) {
@@ -459,7 +513,7 @@ function JoinForm({ roomId, playerId, onJoined }: {
   const [loading, setLoading] = useState(false);
 
   async function join() {
-    if (!name.trim()) return;
+    if (!name.trim() || roundRunning) return;
     setLoading(true);
     setError("");
     try {
@@ -500,11 +554,12 @@ function JoinForm({ roomId, playerId, onJoined }: {
         className="w-full px-4 py-3 rounded-2xl bg-[var(--card-2)] text-[var(--foreground)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
       />
 
+      {roundRunning && <p className="text-sm text-[var(--text-muted)]">{t.roundRunning}</p>}
       {error && <p className="text-red-400 text-sm">{error}</p>}
 
       <button
         onClick={join}
-        disabled={!name.trim() || loading}
+        disabled={!name.trim() || loading || roundRunning}
         className="w-full py-4 rounded-2xl font-bold text-lg bg-[var(--accent)] text-white disabled:opacity-40"
       >
         {loading ? "…" : t.join}
@@ -518,11 +573,11 @@ function JoinForm({ roomId, playerId, onJoined }: {
 export default function RoomPage() {
   const params = useParams();
   const router = useRouter();
+  const { t } = useLanguage();
   const roomId = ((params?.id ?? "") as string).toUpperCase();
 
   const [room, setRoom] = useState<Room | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [joined, setJoined] = useState(false);
   const [playerId, setPlayerId] = useState("");
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -543,8 +598,6 @@ export default function RoomPage() {
         const data = await res.json();
         const r: Room = data.room;
         setRoom(r);
-        const isInRoom = r.players.some((p) => p.id === playerId);
-        if (isInRoom) setJoined(true);
         // Keep polling so guests see state changes (e.g. host starting a new game).
         // Use faster polling in lobby, slower otherwise (including result).
         const interval = r.phase === "lobby" ? LOBBY_POLL : DEFAULT_POLL;
@@ -566,6 +619,15 @@ export default function RoomPage() {
       setRoom(updated);
     } catch (err) {
       console.error("handleStart failed:", err);
+    }
+  }
+
+  // Host actions
+  async function hostAction(body: object) {
+    try {
+      setRoom(await patchRoom(roomId, { ...body, playerId }));
+    } catch (err) {
+      console.error("hostAction failed:", err);
     }
   }
 
@@ -625,8 +687,12 @@ export default function RoomPage() {
     );
   }
 
+  // Derived from the room, so late arrivals and removed players never see a running round
+  const joined = room.players.some((p) => p.id === playerId);
+  const roundRunning = room.phase === "reveal" || room.phase === "vote";
+
   return (
-    <main className="min-h-screen p-6 max-w-md mx-auto" style={{ backgroundColor: "var(--page-bg)", color: "var(--foreground)" }}>
+    <main className="min-h-screen p-6 w-full max-w-md mx-auto" style={{ backgroundColor: "var(--page-bg)", color: "var(--foreground)" }}>
       <div className="flex items-center gap-2 mb-6">
         <button onClick={() => router.push("/")} className="text-[var(--text-muted)] text-sm">← Back</button>
       </div>
@@ -635,16 +701,40 @@ export default function RoomPage() {
         <JoinForm
           roomId={roomId}
           playerId={playerId}
-          onJoined={(r) => { setRoom(r); setJoined(true); }}
+          roundRunning={room.phase !== "lobby"}
+          onJoined={setRoom}
         />
       ) : room.phase === "lobby" ? (
-        <LobbyPhase room={room} playerId={playerId} onStart={handleStart} onAddWord={handleAddWord} onRemoveWord={handleRemoveWord} />
+        <LobbyPhase
+          room={room}
+          playerId={playerId}
+          onStart={handleStart}
+          onAddWord={handleAddWord}
+          onRemoveWord={handleRemoveWord}
+          onSettings={(settings) => hostAction({ action: "settings", ...settings })}
+          onRemovePlayer={(targetId) => hostAction({ action: "removePlayer", targetId })}
+        />
       ) : room.phase === "reveal" ? (
         <RevealPhaseMulti room={room} playerId={playerId} onReady={handleReady} />
       ) : room.phase === "vote" ? (
         <VotePhaseMulti room={room} playerId={playerId} onVote={handleVote} />
       ) : (
-        <ResultPhaseMulti room={room} playerId={playerId} onStart={handleStart} />
+        <ResultPhaseMulti
+          room={room}
+          playerId={playerId}
+          onStart={handleStart}
+          onLobby={() => hostAction({ action: "toLobby" })}
+        />
+      )}
+
+      {/* Way out if someone drops off mid-round and the others would wait forever */}
+      {joined && roundRunning && room.hostId === playerId && (
+        <button
+          onClick={() => { if (window.confirm(t.confirmCancelRound)) hostAction({ action: "toLobby" }); }}
+          className="w-full mt-10 py-3 text-sm text-[var(--text-muted)] underline"
+        >
+          {t.cancelRound}
+        </button>
       )}
     </main>
   );

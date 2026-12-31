@@ -80,6 +80,21 @@ export type Translations = {
   voteTitle: string;
   theWord: string;
   wasImposter: string;
+  // Settings / rounds
+  settings: string;
+  imposterCount: string;
+  showHint: string;
+  customNoHint: string;
+  yourHint: string;
+  noHint: string;
+  theImpostersWere: string;
+  voteTie: string;
+  backToLobby: string;
+  cancelRound: string;
+  confirmCancelRound: string;
+  roundRunning: string;
+  category: string;
+  removePlayer: (name: string) => string;
 };
 
 const en: Translations = {
@@ -148,6 +163,20 @@ const en: Translations = {
   voteTitle: "Who is the imposter?",
   theWord: "The word was",
   wasImposter: "was the imposter",
+  settings: "Settings",
+  imposterCount: "Number of imposters",
+  showHint: "Hint for the imposter",
+  customNoHint: "Custom words have no hint.",
+  yourHint: "Your hint",
+  noHint: "Custom word: no hint this time",
+  theImpostersWere: "The imposters were",
+  voteTie: "It's a tie, so nobody was caught.",
+  backToLobby: "Back to lobby",
+  cancelRound: "Cancel round",
+  confirmCancelRound: "Cancel this round and go back to the lobby?",
+  roundRunning: "A round is in progress. You can join as soon as everyone is back in the lobby.",
+  category: "Category",
+  removePlayer: (name) => `Remove ${name}`,
 };
 
 const de: Translations = {
@@ -216,6 +245,20 @@ const de: Translations = {
   voteTitle: "Wer ist der Imposter?",
   theWord: "Das Wort war",
   wasImposter: "war der Imposter",
+  settings: "Einstellungen",
+  imposterCount: "Anzahl Imposter",
+  showHint: "Hinweis für den Imposter",
+  customNoHint: "Eigene Wörter haben keinen Hinweis.",
+  yourHint: "Dein Hinweis",
+  noHint: "Eigenes Wort: diesmal kein Hinweis",
+  theImpostersWere: "Die Imposter waren",
+  voteTie: "Gleichstand, also wurde niemand gefasst.",
+  backToLobby: "Zurück zur Lobby",
+  cancelRound: "Runde abbrechen",
+  confirmCancelRound: "Diese Runde abbrechen und zurück zur Lobby?",
+  roundRunning: "Es läuft gerade eine Runde. Du kannst beitreten, sobald alle wieder in der Lobby sind.",
+  category: "Kategorie",
+  removePlayer: (name) => `${name} entfernen`,
 };
 
 const it: Translations = {
@@ -284,6 +327,20 @@ const it: Translations = {
   voteTitle: "Chi è l'impostore?",
   theWord: "La parola era",
   wasImposter: "era l'impostore",
+  settings: "Impostazioni",
+  imposterCount: "Numero di impostori",
+  showHint: "Indizio per l'impostore",
+  customNoHint: "Le parole personalizzate non hanno indizi.",
+  yourHint: "Il tuo indizio",
+  noHint: "Parola personalizzata: nessun indizio",
+  theImpostersWere: "Gli impostori erano",
+  voteTie: "Parità: nessuno è stato catturato.",
+  backToLobby: "Torna alla lobby",
+  cancelRound: "Annulla il round",
+  confirmCancelRound: "Annullare questo round e tornare alla lobby?",
+  roundRunning: "Un round è in corso. Potrai entrare quando tutti saranno di nuovo nella lobby.",
+  category: "Categoria",
+  removePlayer: (name) => `Rimuovi ${name}`,
 };
 
 const fr: Translations = {
@@ -352,6 +409,20 @@ const fr: Translations = {
   voteTitle: "Qui est l'imposteur ?",
   theWord: "Le mot était",
   wasImposter: "était l'imposteur",
+  settings: "Paramètres",
+  imposterCount: "Nombre d'imposteurs",
+  showHint: "Indice pour l'imposteur",
+  customNoHint: "Les mots personnalisés n'ont pas d'indice.",
+  yourHint: "Ton indice",
+  noHint: "Mot personnalisé : pas d'indice cette fois",
+  theImpostersWere: "Les imposteurs étaient",
+  voteTie: "Égalité : personne n'est démasqué.",
+  backToLobby: "Retour au salon",
+  cancelRound: "Annuler la manche",
+  confirmCancelRound: "Annuler cette manche et revenir au salon ?",
+  roundRunning: "Une manche est en cours. Tu pourras rejoindre dès que tout le monde sera de retour au salon.",
+  category: "Catégorie",
+  removePlayer: (name) => `Retirer ${name}`,
 };
 
 const es: Translations = {
@@ -420,6 +491,20 @@ const es: Translations = {
   voteTitle: "¿Quién es el impostor?",
   theWord: "La palabra era",
   wasImposter: "era el impostor",
+  settings: "Ajustes",
+  imposterCount: "Número de impostores",
+  showHint: "Pista para el impostor",
+  customNoHint: "Las palabras personalizadas no tienen pista.",
+  yourHint: "Tu pista",
+  noHint: "Palabra personalizada: esta vez no hay pista",
+  theImpostersWere: "Los impostores eran",
+  voteTie: "Empate: no se atrapó a nadie.",
+  backToLobby: "Volver a la sala",
+  cancelRound: "Cancelar ronda",
+  confirmCancelRound: "¿Cancelar esta ronda y volver a la sala?",
+  roundRunning: "Hay una ronda en curso. Podrás unirte cuando todos vuelvan a la sala.",
+  category: "Categoría",
+  removePlayer: (name) => `Quitar a ${name}`,
 };
 
 const sv: Translations = {
@@ -488,7 +573,46 @@ const sv: Translations = {
   voteTitle: "Vem är bedragaren?",
   theWord: "Ordet var",
   wasImposter: "var bedragaren",
+  settings: "Inställningar",
+  imposterCount: "Antal bedragare",
+  showHint: "Ledtråd till bedragaren",
+  customNoHint: "Egna ord har ingen ledtråd.",
+  yourHint: "Din ledtråd",
+  noHint: "Eget ord: ingen ledtråd den här gången",
+  theImpostersWere: "Bedragarna var",
+  voteTie: "Oavgjort, så ingen avslöjades.",
+  backToLobby: "Tillbaka till lobbyn",
+  cancelRound: "Avbryt rundan",
+  confirmCancelRound: "Avbryta rundan och gå tillbaka till lobbyn?",
+  roundRunning: "En runda pågår. Du kan gå med när alla är tillbaka i lobbyn.",
+  category: "Kategori",
+  removePlayer: (name) => `Ta bort ${name}`,
 };
 
 export const TRANSLATIONS: Record<Locale, Translations> = { en, de, it, fr, es, sv };
 
+
+// "Kampf um Olten" is a German pack: its terms stay Swiss German in every UI language
+const BILLETTKONTROLLE: Partial<Translations> = {
+  appName: "Billettkontrolle",
+  imposter: "KEIN BILLETT",
+  imposterHint: "Du bist Schwarzfahrer. Lass dir nichts anmerken!",
+  youAreImposter: "KEIN BILLETT – du bist Schwarzfahrer",
+  secretWordIs: "Auf deinem Billett steht",
+  yourWord: "Auf deinem Billett steht",
+  wordHint: "Verrate den Schwarzfahrern nichts!",
+  voteTitle: "Billettkontrolle! Wer fährt schwarz?",
+  revealImposter: "Billette, bitte! →",
+  imposterCaught: "Schwarzfahrer erwischt!",
+  imposterWins: "Schwarzfahrt geglückt!",
+  imposterEscaped: "Schwarzfahrer entkommen!",
+  theImposterWas: "Schwarzgefahren ist",
+  theImpostersWere: "Schwarzgefahren sind",
+  wasImposter: "hatte kein Billett",
+  imposterCount: "Anzahl Schwarzfahrer",
+  showHint: "Hinweis für Schwarzfahrer",
+};
+
+export function getThemedTexts(t: Translations, category?: string): Translations {
+  return category === "olten" ? { ...t, ...BILLETTKONTROLLE } : t;
+}
