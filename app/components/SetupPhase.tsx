@@ -118,6 +118,22 @@ type Props = {
   onJoinRoom?: (code: string) => void;
 };
 
+function parseNames(input: string, players: Player[]): string[] {
+  const names = input
+    .split(/[,;\n]/)
+    .map((n) => n.trim().slice(0, 20).trim())
+    .filter(Boolean);
+  // In a list, skip duplicates and players who are already in
+  const taken = new Set(players.map((p) => p.name.toLowerCase()));
+  const result = names.length < 2 ? names : names.filter((n) => {
+    const key = n.toLowerCase();
+    if (taken.has(key)) return false;
+    taken.add(key);
+    return true;
+  });
+  return result.slice(0, MAX_LOCAL_PLAYERS - players.length);
+}
+
 export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinRoom }: Props) {
   const { t: baseT } = useLanguage();
   const [players, setPlayers] = useState<Player[]>(initialData.players);
@@ -150,11 +166,19 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
     }
   }, [showAddForm]);
 
+  // One name, or a pasted list separated by commas, semicolons or line breaks
+  const newNames = parseNames(newName, players);
+
   function addPlayer() {
-    const name = newName.trim();
-    if (!name) return;
-    const id = `${Date.now()}-${Math.random()}`;
-    setPlayers((prev) => [...prev, { id, name, emoji: newEmoji }]);
+    if (newNames.length === 0) return;
+    const used = new Set([...players.map((p) => p.emoji), newEmoji]);
+    const free = EMOJIS.filter((e) => !used.has(e)).sort(() => Math.random() - 0.5);
+    const added = newNames.map((name, i) => ({
+      id: `${Date.now()}-${Math.random()}`,
+      name,
+      emoji: i === 0 ? newEmoji : free[i - 1] ?? EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+    }));
+    setPlayers((prev) => [...prev, ...added]);
     setNewName("");
     setNewEmoji(EMOJIS[Math.floor(Math.random() * EMOJIS.length)]);
     setShowAddForm(false);
@@ -218,15 +242,20 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
 
         {showAddForm && (
           <div ref={addFormRef} className="rounded-2xl p-4 mb-3 flex flex-col gap-3 bg-[var(--card)]">
-            <input
-              type="text"
+            <textarea
+              rows={newName.includes("\n") ? 5 : 1}
               placeholder={t.playerNamePlaceholder}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addPlayer()}
-              className="rounded-xl px-4 py-3 text-base w-full bg-[var(--card-2)] text-[var(--foreground)] placeholder-slate-400"
-              maxLength={20}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  addPlayer();
+                }
+              }}
+              className="rounded-xl px-4 py-3 text-base w-full resize-none bg-[var(--card-2)] text-[var(--foreground)] placeholder-slate-400"
             />
+            <p className="text-xs text-[var(--text-muted)]">{t.pasteNamesHint}</p>
             <div>
               <p className="text-xs mb-2 text-[var(--text-muted)]">{t.chooseEmoji}</p>
               <div className="grid grid-cols-8 gap-1">
@@ -254,11 +283,11 @@ export default function SetupPhase({ initialData, onStart, onCreateRoom, onJoinR
               </button>
               <button
                 onClick={addPlayer}
-                disabled={!newName.trim()}
+                disabled={newNames.length === 0}
                 className="flex-1 disabled:opacity-40 text-[var(--card)] py-3 rounded-xl font-medium"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
-                {t.add} {newEmoji}
+                {t.add} {newNames.length > 1 ? `(${newNames.length})` : newEmoji}
               </button>
             </div>
           </div>
