@@ -26,7 +26,7 @@ function shuffle<T>(items: T[]): T[] {
 /**
  * Imposters of the last rounds, oldest first. Every time a player was imposter
  * within these rounds lowers their chance by 40 points, down to 20% at least:
- * 100%, 60%, 20%, 20%. Never zero, so nobody can be ruled out, and forgotten
+ * 100%, 60%, 20%. Never zero, so nobody can be ruled out, and forgotten
  * after three rounds, so "you never were imposter" is no argument.
  */
 export type RecentImposters = string[][];
