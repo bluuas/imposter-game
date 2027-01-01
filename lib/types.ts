@@ -46,10 +46,12 @@ export type Room = {
   hostId: string;
   players: RoomPlayer[];
   phase: GamePhase;
+  round: number; // counts starts, so clients never carry a card over from an earlier round
   // Set when host starts the game
   word?: string;
   hint?: string; // unset for custom words
   imposterIds?: string[];
+  imposterTally: Record<string, number>; // playerId -> times imposter in this room
   category?: string; // unset = all categories
   imposterCount: number; // as chosen by the host; clamped to the player count on start
   showHint: boolean;

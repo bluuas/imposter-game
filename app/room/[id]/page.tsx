@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Room, RoomPlayer } from "@/lib/types";
 import { getEmojiColor } from "@/lib/themes";
@@ -23,7 +23,7 @@ const WORD_MASK_EMOJIS = [
 ];
 
 const LOBBY_POLL = 1000; // 1s while in lobby/setup
-const DEFAULT_POLL = 5000; // 5s afterwards
+const DEFAULT_POLL = 2000; // 2s afterwards
 const HOLD_DURATION = 1500;
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -285,7 +285,7 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const startHold = useCallback(() => {
+  function startHold() {
     if (revealed) return;
     const start = Date.now();
     progressTimer.current = setInterval(() => {
@@ -296,15 +296,15 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
       setProgress(100);
       setRevealed(true);
     }, HOLD_DURATION);
-  }, [revealed]);
+  }
 
-  const cancelHold = useCallback(() => {
+  function cancelHold() {
     if (holdTimer.current) clearTimeout(holdTimer.current);
     if (progressTimer.current) clearInterval(progressTimer.current);
     holdTimer.current = null;
     progressTimer.current = null;
     setProgress(0);
-  }, []);
+  }
 
   const colors = me ? getEmojiColor(me.emoji) : getEmojiColor("😀");
   const readyCount = room.players.filter((p) => p.ready).length;
@@ -359,7 +359,8 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
 
       {revealed && !alreadyReady && (
         <button
-          onClick={onReady}
+          // Cover the card again, so it can't be mistaken for the next round's card
+          onClick={() => { setRevealed(false); setProgress(0); onReady(); }}
           className="w-full py-4 rounded-2xl font-bold text-lg bg-[var(--accent)] text-white"
         >
           {t.imReady}
@@ -481,13 +482,18 @@ function ResultPhaseMulti({ room, playerId, onStart, onLobby }: {
       )}
 
       <div className="w-full">
-        <p className="text-sm text-[var(--text-muted)] mb-2 text-left">{t.votes}</p>
+        <p className="text-sm text-[var(--text-muted)] mb-2 text-left">{t.votes} <span className="text-xs">({t.imposterTallyHint})</span></p>
         {room.players.map((p) => {
           const votes = tally[p.id] ?? 0;
           return (
             <div key={p.id} className="flex items-center gap-2 mb-2">
               <span>{p.emoji}</span>
-              <span className="flex-1 text-sm">{p.name}</span>
+              <span className="flex-1 text-sm text-left">
+                {p.name}
+                {room.imposterTally[p.id] > 0 && (
+                  <span className="ml-2 text-xs text-[var(--text-muted)]">🕵️ {room.imposterTally[p.id]}×</span>
+                )}
+              </span>
               <span className="text-sm font-bold">{votes}</span>
               {imposterIds.includes(p.id) && <span className="text-xs opacity-60">😈</span>}
             </div>
@@ -715,7 +721,7 @@ export default function RoomPage() {
           onRemovePlayer={(targetId) => hostAction({ action: "removePlayer", targetId })}
         />
       ) : room.phase === "reveal" ? (
-        <RevealPhaseMulti room={room} playerId={playerId} onReady={handleReady} />
+        <RevealPhaseMulti key={room.round} room={room} playerId={playerId} onReady={handleReady} />
       ) : room.phase === "vote" ? (
         <VotePhaseMulti room={room} playerId={playerId} onVote={handleVote} />
       ) : (

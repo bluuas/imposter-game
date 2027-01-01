@@ -23,14 +23,49 @@ function shuffle<T>(items: T[]): T[] {
   return a;
 }
 
+/**
+ * How much recent imposter duty a player carries. Each time counts 1 and fades
+ * by 20% per round; the chance of being drawn is weighted with 0.35 ^ load.
+ * Right after a turn that is about a third of the normal chance, never zero,
+ * so nobody can be ruled out.
+ */
+export type ImposterLoad = Record<string, number>;
+const LOAD_FADE = 0.8;
+const LOAD_WEIGHT = 0.35;
+
+export function updateLoad(load: ImposterLoad, imposterIds: string[]): ImposterLoad {
+  const next: ImposterLoad = {};
+  for (const id of new Set([...Object.keys(load), ...imposterIds])) {
+    next[id] = (load[id] ?? 0) * LOAD_FADE + (imposterIds.includes(id) ? 1 : 0);
+  }
+  return next;
+}
+
+export function countImposters(tally: Record<string, number>, imposterIds: string[]): Record<string, number> {
+  const next = { ...tally };
+  for (const id of imposterIds) next[id] = (next[id] ?? 0) + 1;
+  return next;
+}
+
 /** Draws the imposters. The author of a custom word already knows it, so they are never drawn. */
 export function pickImposters(
   players: { id: string }[],
   count: number,
   wordAddedBy?: string,
+  load: ImposterLoad = {},
 ): string[] {
-  const pool = players.filter((p) => p.id !== wordAddedBy);
-  return shuffle(pool).slice(0, clampImposters(count, players.length)).map((p) => p.id);
+  const pool = players
+    .filter((p) => p.id !== wordAddedBy)
+    .map((p) => ({ id: p.id, weight: LOAD_WEIGHT ** (load[p.id] ?? 0) }));
+  const drawn: string[] = [];
+  const wanted = clampImposters(count, players.length);
+  while (drawn.length < wanted && pool.length > 0) {
+    let r = Math.random() * pool.reduce((sum, p) => sum + p.weight, 0);
+    let i = 0;
+    while (i < pool.length - 1 && (r -= pool[i].weight) >= 0) i++;
+    drawn.push(pool.splice(i, 1)[0].id);
+  }
+  return drawn;
 }
 
 /** Counts votes per target. A tie for first place means nobody is accused. */
@@ -52,13 +87,18 @@ export function startGame(
   setup: SetupData,
   locale: Locale = "en",
   usedWords: string[] = [],
+  load: ImposterLoad = {},
 ): LocalGameData {
   let word: string;
   let hint: string | undefined;
   let wordAddedBy: string | undefined;
 
   if (setup.wordSource === "custom" && setup.customWords.length > 0) {
-    const entry = setup.customWords[Math.floor(Math.random() * setup.customWords.length)];
+    // Unplayed words first; once all are played, anything but the last one
+    const fresh = setup.customWords.filter((e) => !usedWords.includes(e.word));
+    const others = setup.customWords.filter((e) => e.word !== usedWords.at(-1));
+    const pool = [fresh, others, setup.customWords].find((p) => p.length > 0)!;
+    const entry = pool[Math.floor(Math.random() * pool.length)];
     word = entry.word;
     wordAddedBy = entry.addedBy;
   } else {
@@ -68,7 +108,7 @@ export function startGame(
   return {
     word,
     hint,
-    imposterIds: pickImposters(setup.players, setup.imposterCount, wordAddedBy),
+    imposterIds: pickImposters(setup.players, setup.imposterCount, wordAddedBy, load),
     revealOrder: shuffle(setup.players),
     currentRevealIndex: 0,
     votes: {},

@@ -81,6 +81,7 @@ export type Translations = {
   voteTitle: string;
   theWord: string;
   wasImposter: string;
+  imposterTallyHint: string;
   // Settings / rounds
   settings: string;
   imposterCount: string;
@@ -165,6 +166,7 @@ const en: Translations = {
   voteTitle: "Who is the imposter?",
   theWord: "The word was",
   wasImposter: "was the imposter",
+  imposterTallyHint: "🕵️ = times imposter so far",
   settings: "Settings",
   imposterCount: "Number of imposters",
   showHint: "Hint for the imposter",
@@ -248,6 +250,7 @@ const de: Translations = {
   voteTitle: "Wer ist der Imposter?",
   theWord: "Das Wort war",
   wasImposter: "war der Imposter",
+  imposterTallyHint: "🕵️ = bisher so oft Imposter",
   settings: "Einstellungen",
   imposterCount: "Anzahl Imposter",
   showHint: "Hinweis für den Imposter",
@@ -331,6 +334,7 @@ const it: Translations = {
   voteTitle: "Chi è l'impostore?",
   theWord: "La parola era",
   wasImposter: "era l'impostore",
+  imposterTallyHint: "🕵️ = volte impostore finora",
   settings: "Impostazioni",
   imposterCount: "Numero di impostori",
   showHint: "Indizio per l'impostore",
@@ -414,6 +418,7 @@ const fr: Translations = {
   voteTitle: "Qui est l'imposteur ?",
   theWord: "Le mot était",
   wasImposter: "était l'imposteur",
+  imposterTallyHint: "🕵️ = fois imposteur jusqu'ici",
   settings: "Paramètres",
   imposterCount: "Nombre d'imposteurs",
   showHint: "Indice pour l'imposteur",
@@ -497,6 +502,7 @@ const es: Translations = {
   voteTitle: "¿Quién es el impostor?",
   theWord: "La palabra era",
   wasImposter: "era el impostor",
+  imposterTallyHint: "🕵️ = veces impostor hasta ahora",
   settings: "Ajustes",
   imposterCount: "Número de impostores",
   showHint: "Pista para el impostor",
@@ -580,6 +586,7 @@ const sv: Translations = {
   voteTitle: "Vem är bedragaren?",
   theWord: "Ordet var",
   wasImposter: "var bedragaren",
+  imposterTallyHint: "🕵️ = gånger bedragare hittills",
   settings: "Inställningar",
   imposterCount: "Antal bedragare",
   showHint: "Ledtråd till bedragaren",

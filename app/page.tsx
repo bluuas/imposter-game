@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SetupData, LocalGameData } from "@/lib/types";
-import { startGame } from "@/lib/game";
+import { countImposters, startGame, updateLoad, type ImposterLoad } from "@/lib/game";
 import SetupPhase from "./components/SetupPhase";
 import RevealPhase from "./components/RevealPhase";
 import VotePhase from "./components/VotePhase";
@@ -26,6 +26,8 @@ export default function Home() {
   const [setupData, setSetupData] = useState<SetupData>(DEFAULT_SETUP);
   const [gameData, setGameData] = useState<LocalGameData | null>(null);
   const usedWords = useRef<string[]>([]);
+  const imposterLoad = useRef<ImposterLoad>({});
+  const [imposterTally, setImposterTally] = useState<Record<string, number>>({});
   const { locale } = useLanguage();
   const router = useRouter();
 
@@ -76,7 +78,9 @@ export default function Home() {
 
   function handleStart(data: SetupData) {
     setSetupData(data);
-    const game = startGame(data, locale, usedWords.current);
+    const game = startGame(data, locale, usedWords.current, imposterLoad.current);
+    imposterLoad.current = updateLoad(imposterLoad.current, game.imposterIds);
+    setImposterTally((prev) => countImposters(prev, game.imposterIds));
     usedWords.current = [...usedWords.current.filter((w) => w !== game.word), game.word];
     setGameData(game);
     setPhase("reveal");
@@ -136,6 +140,7 @@ export default function Home() {
         <ResultPhase
           players={setupData.players}
           gameData={gameData}
+          imposterTally={imposterTally}
           category={activeCategory}
           onPlayAgain={handleReset}
         />
