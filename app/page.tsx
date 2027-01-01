@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SetupData, LocalGameData } from "@/lib/types";
-import { addRecent, countImposters, startGame, type RecentImposters } from "@/lib/game";
+import { addRecent, startGame, type RecentImposters } from "@/lib/game";
 import SetupPhase from "./components/SetupPhase";
 import RevealPhase from "./components/RevealPhase";
 import VotePhase from "./components/VotePhase";
@@ -27,7 +27,6 @@ export default function Home() {
   const [gameData, setGameData] = useState<LocalGameData | null>(null);
   const usedWords = useRef<string[]>([]);
   const recentImposters = useRef<RecentImposters>([]);
-  const [imposterTally, setImposterTally] = useState<Record<string, number>>({});
   const { locale } = useLanguage();
   const router = useRouter();
 
@@ -80,7 +79,6 @@ export default function Home() {
     setSetupData(data);
     const game = startGame(data, locale, usedWords.current, recentImposters.current);
     recentImposters.current = addRecent(recentImposters.current, game.imposterIds);
-    setImposterTally((prev) => countImposters(prev, game.imposterIds));
     usedWords.current = [...usedWords.current.filter((w) => w !== game.word), game.word];
     setGameData(game);
     setPhase("reveal");
@@ -140,7 +138,6 @@ export default function Home() {
         <ResultPhase
           players={setupData.players}
           gameData={gameData}
-          imposterTally={imposterTally}
           category={activeCategory}
           onPlayAgain={handleReset}
         />

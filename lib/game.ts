@@ -43,12 +43,6 @@ function drawWeight(id: string, recent: RecentImposters): number {
   return Math.max(MIN_WEIGHT, 1 - PENALTY * times);
 }
 
-export function countImposters(tally: Record<string, number>, imposterIds: string[]): Record<string, number> {
-  const next = { ...tally };
-  for (const id of imposterIds) next[id] = (next[id] ?? 0) + 1;
-  return next;
-}
-
 /** Draws the imposters. The author of a custom word already knows it, so they are never drawn. */
 export function pickImposters(
   players: { id: string }[],
