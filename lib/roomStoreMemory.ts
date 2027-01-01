@@ -89,6 +89,7 @@ export async function createRoom(hostPlayer: RoomPlayer, locale: string): Promis
     hostId: hostPlayer.id,
     players: [hostPlayer],
     phase: "lobby",
+    round: 0,
     votes: {},
     customWords: [],
     imposterCount: 1,

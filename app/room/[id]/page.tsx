@@ -23,7 +23,7 @@ const WORD_MASK_EMOJIS = [
 ];
 
 const LOBBY_POLL = 1000; // 1s while in lobby/setup
-const DEFAULT_POLL = 5000; // 5s afterwards
+const DEFAULT_POLL = 2000; // 2s afterwards
 const HOLD_DURATION = 1500;
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -359,7 +359,8 @@ function RevealPhaseMulti({ room, playerId, onReady }: {
 
       {revealed && !alreadyReady && (
         <button
-          onClick={onReady}
+          // Cover the card again, so it can't be mistaken for the next round's card
+          onClick={() => { setRevealed(false); setProgress(0); onReady(); }}
           className="w-full py-4 rounded-2xl font-bold text-lg bg-[var(--accent)] text-white"
         >
           {t.imReady}
@@ -715,7 +716,7 @@ export default function RoomPage() {
           onRemovePlayer={(targetId) => hostAction({ action: "removePlayer", targetId })}
         />
       ) : room.phase === "reveal" ? (
-        <RevealPhaseMulti room={room} playerId={playerId} onReady={handleReady} />
+        <RevealPhaseMulti key={room.round} room={room} playerId={playerId} onReady={handleReady} />
       ) : room.phase === "vote" ? (
         <VotePhaseMulti room={room} playerId={playerId} onVote={handleVote} />
       ) : (

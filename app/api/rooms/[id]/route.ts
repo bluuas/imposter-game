@@ -122,6 +122,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
         // Reset per-round transient state
         room.phase = "reveal";
+        room.round += 1;
         room.votes = {};
         room.customWords = [];
         room.players = room.players.map((p) => ({ ...p, ready: false }));
