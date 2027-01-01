@@ -7,7 +7,6 @@ import {
   addWordSecret as _addWordSecret,
   removeWordSecret as _removeWordSecret,
   getWordSecrets as _getWordSecrets,
-  clearWordSecrets as _clearWordSecrets,
   getUsedWords as _getUsedWords,
   addUsedWord as _addUsedWord,
 } from "./roomStoreMemory";
@@ -19,7 +18,6 @@ export const updateRoom = _updateRoom;
 export const addWordSecret = _addWordSecret;
 export const removeWordSecret = _removeWordSecret;
 export const getWordSecrets = _getWordSecrets;
-export const clearWordSecrets = _clearWordSecrets;
 export const getUsedWords = _getUsedWords;
 export const addUsedWord = _addUsedWord;
-
+export { getLoad, setLoad, getRoundLog, addRoundLog, closeRoundLog } from "./roomStoreMemory";

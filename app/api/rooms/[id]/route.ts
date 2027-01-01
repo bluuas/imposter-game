@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, clearWordSecrets, getUsedWords, addUsedWord } from "@/lib/roomStore";
+import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, getUsedWords, addUsedWord, getLoad, setLoad, addRoundLog, closeRoundLog } from "@/lib/roomStore";
 import { getWordCategories, pickWord } from "@/data/words";
-import { clampImposters, pickImposters } from "@/lib/game";
+import { clampImposters, countImposters, pickImposters, updateLoad } from "@/lib/game";
 import type { Locale } from "@/lib/i18n";
 import type { RoomPlayer } from "@/lib/types";
 
@@ -85,6 +85,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       case "toLobby": {
         const { playerId } = body as { playerId: string };
         if (room.hostId !== playerId) return room;
+        closeRoundLog(room.id, "cancelled"); // no-op if the round was played to the end
         room.phase = "lobby";
         room.word = undefined;
         room.hint = undefined;
@@ -111,6 +112,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
           const entry = secrets[Math.floor(Math.random() * secrets.length)];
           word = entry.word;
           wordAddedBy = entry.addedBy;
+          // Only the played word goes, the others stay for the next rounds
+          removeWordSecret(room.id, entry.addedBy, entry.maskEmoji);
+          room.customWords = room.customWords.filter(
+            (e) => !(e.addedBy === entry.addedBy && e.maskEmoji === entry.maskEmoji)
+          );
         } else {
           ({ word, hint } = pickWord(room.category, locale, getUsedWords(room.id)));
         }
@@ -118,17 +124,30 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         addUsedWord(room.id, word);
         room.word = word;
         room.hint = hint;
-        room.imposterIds = pickImposters(room.players, room.imposterCount, wordAddedBy);
+        const imposterIds = pickImposters(room.players, room.imposterCount, wordAddedBy, getLoad(room.id));
+        room.imposterIds = imposterIds;
+        room.imposterTally = countImposters(room.imposterTally, imposterIds);
+        setLoad(room.id, updateLoad(getLoad(room.id), imposterIds));
 
         // Reset per-round transient state
         room.phase = "reveal";
         room.round += 1;
         room.votes = {};
-        room.customWords = [];
         room.players = room.players.map((p) => ({ ...p, ready: false }));
 
-        // Clear secrets so next round starts fresh
-        clearWordSecrets(room.id);
+        const isImposter = (p: RoomPlayer) => imposterIds.includes(p.id);
+        addRoundLog(room.id, {
+          round: room.round,
+          startedAt: Date.now(),
+          status: "running",
+          playerCount: room.players.length,
+          imposters: room.players.filter(isImposter).map((p) => p.name),
+          word,
+          customWord: wordAddedBy !== undefined,
+        });
+        // Server console: seats only, no names or words
+        const seats = room.players.flatMap((p, i) => (isImposter(p) ? [i + 1] : []));
+        console.log(`[round] room=${room.id} round=${room.round} players=${room.players.length} seats=${seats} custom=${wordAddedBy !== undefined}`);
         return room;
       }
 
@@ -185,6 +204,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         // Advance to result when everyone has voted
         if (Object.keys(room.votes).length >= room.players.length) {
           room.phase = "result";
+          closeRoundLog(room.id, "played");
         }
         return room;
       }

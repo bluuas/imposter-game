@@ -1,4 +1,5 @@
 import type { Room, RoomPlayer } from "./types";
+import type { ImposterLoad } from "./game";
 
 const ROOM_TTL = 60 * 60 * 2; // 2 hours
 
@@ -32,9 +33,6 @@ export function getWordSecrets(roomId: string): WordSecret[] {
   return secretStore.get(roomId) ?? [];
 }
 
-export function clearWordSecrets(roomId: string): void {
-  secretStore.delete(roomId);
-}
 
 // Words already played per room, so rounds don't repeat them
 const usedWordStore = new Map<string, string[]>();
@@ -48,10 +46,48 @@ export function addUsedWord(roomId: string, word: string): void {
   usedWordStore.set(roomId, [...getUsedWords(roomId).filter((w) => w !== word), word]);
 }
 
+// Recent imposter duty per player, used to balance the draw
+const loadStore = new Map<string, ImposterLoad>();
+
+export function getLoad(roomId: string): ImposterLoad {
+  return loadStore.get(roomId) ?? {};
+}
+
+export function setLoad(roomId: string, load: ImposterLoad): void {
+  loadStore.set(roomId, load);
+}
+
+// Round log per room, shown at /api/rooms/[id]/log
+export type RoundLog = {
+  round: number;
+  startedAt: number;
+  status: "running" | "played" | "cancelled";
+  playerCount: number;
+  imposters: string[];
+  word: string;
+  customWord: boolean;
+};
+const logStore = new Map<string, RoundLog[]>();
+
+export function getRoundLog(roomId: string): RoundLog[] {
+  return logStore.get(roomId) ?? [];
+}
+
+export function addRoundLog(roomId: string, entry: RoundLog): void {
+  logStore.set(roomId, [...getRoundLog(roomId), entry]);
+}
+
+export function closeRoundLog(roomId: string, status: "played" | "cancelled"): void {
+  const last = getRoundLog(roomId).at(-1);
+  if (last?.status === "running") last.status = status;
+}
+
 function deleteRoom(key: string) {
   store.delete(key);
   secretStore.delete(key);
   usedWordStore.delete(key);
+  loadStore.delete(key);
+  logStore.delete(key);
 }
 
 function roomKey(id: string) {
@@ -93,6 +129,7 @@ export async function createRoom(hostPlayer: RoomPlayer, locale: string): Promis
     votes: {},
     customWords: [],
     imposterCount: 1,
+    imposterTally: {},
     showHint: false,
     locale,
     createdAt: Date.now(),

@@ -51,6 +51,7 @@ export type Room = {
   word?: string;
   hint?: string; // unset for custom words
   imposterIds?: string[];
+  imposterTally: Record<string, number>; // playerId -> times imposter in this room
   category?: string; // unset = all categories
   imposterCount: number; // as chosen by the host; clamped to the player count on start
   showHint: boolean;
