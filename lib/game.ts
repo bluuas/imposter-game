@@ -24,21 +24,23 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * How much recent imposter duty a player carries. Each time counts 1 and fades
- * by 20% per round; the chance of being drawn is weighted with 0.35 ^ load.
- * Right after a turn that is about a third of the normal chance, never zero,
- * so nobody can be ruled out.
+ * Imposters of the last rounds, oldest first. Every time a player was imposter
+ * within these rounds lowers their chance by 40 points, down to 20% at least:
+ * 100%, 60%, 20%, 20%. Never zero, so nobody can be ruled out, and forgotten
+ * after three rounds, so "you never were imposter" is no argument.
  */
-export type ImposterLoad = Record<string, number>;
-const LOAD_FADE = 0.8;
-const LOAD_WEIGHT = 0.35;
+export type RecentImposters = string[][];
+const MEMORY_ROUNDS = 3;
+const PENALTY = 0.4;
+const MIN_WEIGHT = 0.2;
 
-export function updateLoad(load: ImposterLoad, imposterIds: string[]): ImposterLoad {
-  const next: ImposterLoad = {};
-  for (const id of new Set([...Object.keys(load), ...imposterIds])) {
-    next[id] = (load[id] ?? 0) * LOAD_FADE + (imposterIds.includes(id) ? 1 : 0);
-  }
-  return next;
+export function addRecent(recent: RecentImposters, imposterIds: string[]): RecentImposters {
+  return [...recent, imposterIds].slice(-MEMORY_ROUNDS);
+}
+
+function drawWeight(id: string, recent: RecentImposters): number {
+  const times = recent.filter((ids) => ids.includes(id)).length;
+  return Math.max(MIN_WEIGHT, 1 - PENALTY * times);
 }
 
 export function countImposters(tally: Record<string, number>, imposterIds: string[]): Record<string, number> {
@@ -52,11 +54,11 @@ export function pickImposters(
   players: { id: string }[],
   count: number,
   wordAddedBy?: string,
-  load: ImposterLoad = {},
+  recent: RecentImposters = [],
 ): string[] {
   const pool = players
     .filter((p) => p.id !== wordAddedBy)
-    .map((p) => ({ id: p.id, weight: LOAD_WEIGHT ** (load[p.id] ?? 0) }));
+    .map((p) => ({ id: p.id, weight: drawWeight(p.id, recent) }));
   const drawn: string[] = [];
   const wanted = clampImposters(count, players.length);
   while (drawn.length < wanted && pool.length > 0) {
@@ -87,7 +89,7 @@ export function startGame(
   setup: SetupData,
   locale: Locale = "en",
   usedWords: string[] = [],
-  load: ImposterLoad = {},
+  recent: RecentImposters = [],
 ): LocalGameData {
   let word: string;
   let hint: string | undefined;
@@ -108,7 +110,7 @@ export function startGame(
   return {
     word,
     hint,
-    imposterIds: pickImposters(setup.players, setup.imposterCount, wordAddedBy, load),
+    imposterIds: pickImposters(setup.players, setup.imposterCount, wordAddedBy, recent),
     revealOrder: shuffle(setup.players),
     currentRevealIndex: 0,
     votes: {},

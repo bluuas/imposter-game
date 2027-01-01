@@ -1,5 +1,5 @@
 import type { Room, RoomPlayer } from "./types";
-import type { ImposterLoad } from "./game";
+import type { RecentImposters } from "./game";
 
 const ROOM_TTL = 60 * 60 * 2; // 2 hours
 
@@ -46,15 +46,15 @@ export function addUsedWord(roomId: string, word: string): void {
   usedWordStore.set(roomId, [...getUsedWords(roomId).filter((w) => w !== word), word]);
 }
 
-// Recent imposter duty per player, used to balance the draw
-const loadStore = new Map<string, ImposterLoad>();
+// Imposters of the last rounds per room, used to balance the draw
+const recentStore = new Map<string, RecentImposters>();
 
-export function getLoad(roomId: string): ImposterLoad {
-  return loadStore.get(roomId) ?? {};
+export function getRecent(roomId: string): RecentImposters {
+  return recentStore.get(roomId) ?? [];
 }
 
-export function setLoad(roomId: string, load: ImposterLoad): void {
-  loadStore.set(roomId, load);
+export function setRecent(roomId: string, recent: RecentImposters): void {
+  recentStore.set(roomId, recent);
 }
 
 // Round log per room, shown at /api/rooms/[id]/log
@@ -86,7 +86,7 @@ function deleteRoom(key: string) {
   store.delete(key);
   secretStore.delete(key);
   usedWordStore.delete(key);
-  loadStore.delete(key);
+  recentStore.delete(key);
   logStore.delete(key);
 }
 
