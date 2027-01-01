@@ -26,7 +26,7 @@ function shuffle<T>(items: T[]): T[] {
 /**
  * Imposters of the last rounds, oldest first. Every time a player was imposter
  * within these rounds lowers their chance by 40 points, down to 20% at least:
- * 100%, 60%, 20%, 20%. Never zero, so nobody can be ruled out, and forgotten
+ * 100%, 60%, 20%. Never zero, so nobody can be ruled out, and forgotten
  * after three rounds, so "you never were imposter" is no argument.
  */
 export type RecentImposters = string[][];
@@ -41,12 +41,6 @@ export function addRecent(recent: RecentImposters, imposterIds: string[]): Recen
 function drawWeight(id: string, recent: RecentImposters): number {
   const times = recent.filter((ids) => ids.includes(id)).length;
   return Math.max(MIN_WEIGHT, 1 - PENALTY * times);
-}
-
-export function countImposters(tally: Record<string, number>, imposterIds: string[]): Record<string, number> {
-  const next = { ...tally };
-  for (const id of imposterIds) next[id] = (next[id] ?? 0) + 1;
-  return next;
 }
 
 /** Draws the imposters. The author of a custom word already knows it, so they are never drawn. */

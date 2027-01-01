@@ -8,12 +8,11 @@ import { useLanguage } from "./LanguageProvider";
 type Props = {
   players: Player[];
   gameData: LocalGameData;
-  imposterTally: Record<string, number>;
   category?: string;
   onPlayAgain: () => void;
 };
 
-export default function ResultPhase({ players, gameData, imposterTally, category, onPlayAgain }: Props) {
+export default function ResultPhase({ players, gameData, category, onPlayAgain }: Props) {
   const { word, imposterIds, votes } = gameData;
   const imposters = players.filter((p) => imposterIds.includes(p.id));
 
@@ -69,16 +68,14 @@ export default function ResultPhase({ players, gameData, imposterTally, category
 
       {/* Vote breakdown */}
       <div className="w-full flex flex-col gap-2 mb-8">
-        <p className="text-[var(--text-muted)] text-sm font-medium mb-1">{t.votes} <span className="text-xs font-normal">({t.imposterTallyHint})</span></p>
+        <p className="text-[var(--text-muted)] text-sm font-medium mb-1">{t.votes}</p>
         {sortedPlayers.map((p) => (
           <div key={p.id} className="flex items-center gap-3">
             <span className="text-xl">{p.emoji}</span>
             <span className="flex-1 text-sm">
               {p.name}
-              {imposterTally[p.id] > 0 && (
-                <span className={`ml-2 text-xs ${imposterIds.includes(p.id) ? "text-red-400 font-bold" : "text-[var(--text-muted)]"}`}>
-                  🕵️ {imposterTally[p.id]}×
-                </span>
+              {imposterIds.includes(p.id) && (
+                <span className="text-red-400 ml-1">🕵️</span>
               )}
             </span>
             <div className="flex items-center gap-2">

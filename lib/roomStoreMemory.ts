@@ -129,7 +129,6 @@ export async function createRoom(hostPlayer: RoomPlayer, locale: string): Promis
     votes: {},
     customWords: [],
     imposterCount: 1,
-    imposterTally: {},
     showHint: false,
     locale,
     createdAt: Date.now(),
