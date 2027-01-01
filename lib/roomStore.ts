@@ -20,4 +20,4 @@ export const removeWordSecret = _removeWordSecret;
 export const getWordSecrets = _getWordSecrets;
 export const getUsedWords = _getUsedWords;
 export const addUsedWord = _addUsedWord;
-export { getLoad, setLoad, getRoundLog, addRoundLog, closeRoundLog } from "./roomStoreMemory";
+export { getRecent, setRecent, getRoundLog, addRoundLog, closeRoundLog } from "./roomStoreMemory";

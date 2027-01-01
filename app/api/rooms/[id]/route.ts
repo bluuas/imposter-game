@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, getUsedWords, addUsedWord, getLoad, setLoad, addRoundLog, closeRoundLog } from "@/lib/roomStore";
+import { getRoom, updateRoom, addWordSecret, removeWordSecret, getWordSecrets, getUsedWords, addUsedWord, getRecent, setRecent, addRoundLog, closeRoundLog } from "@/lib/roomStore";
 import { getWordCategories, pickWord } from "@/data/words";
-import { clampImposters, countImposters, pickImposters, updateLoad } from "@/lib/game";
+import { addRecent, clampImposters, countImposters, pickImposters } from "@/lib/game";
 import type { Locale } from "@/lib/i18n";
 import type { RoomPlayer } from "@/lib/types";
 
@@ -124,10 +124,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         addUsedWord(room.id, word);
         room.word = word;
         room.hint = hint;
-        const imposterIds = pickImposters(room.players, room.imposterCount, wordAddedBy, getLoad(room.id));
+        const imposterIds = pickImposters(room.players, room.imposterCount, wordAddedBy, getRecent(room.id));
         room.imposterIds = imposterIds;
         room.imposterTally = countImposters(room.imposterTally, imposterIds);
-        setLoad(room.id, updateLoad(getLoad(room.id), imposterIds));
+        setRecent(room.id, addRecent(getRecent(room.id), imposterIds));
 
         // Reset per-round transient state
         room.phase = "reveal";
